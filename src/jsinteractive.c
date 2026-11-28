@@ -2260,6 +2260,9 @@ void jsiIdle() {
   // ensure we can't get totally swamped by having more events than we can process.
   // Just process what was in the event queue at the start
   int maxEvents = jshGetEventsUsed();
+#if defined(BLUETOOTH) && defined(BANGLEJS_Q3)
+  bool drainTimedBleWrites = false;
+#endif
 
   while ((maxEvents--)>0 && ((eventFlags=jshPopIOEvent(eventData, &eventLen))!=EV_NONE)) {
     jsiSetBusy(BUSY_INTERACTIVE, true);
@@ -2298,6 +2301,10 @@ void jsiIdle() {
       jswOnCustomEvent(eventFlags, eventData, eventLen);
 #ifdef BLUETOOTH
     } else if (eventType == EV_BLUETOOTH_PENDING) {
+#ifdef BANGLEJS_Q3
+      if (eventLen >= 3 && eventData[0] == BLEP_WRITE_TIMED)
+        drainTimedBleWrites = true;
+#endif
       maxEvents -= jsble_exec_pending(eventData, eventLen);
 #endif
 #ifdef BANGLEJS
@@ -2449,6 +2456,13 @@ void jsiIdle() {
   if (jshGetEventsUsed() < IOBUFFER_XON) {
     jshSetFlowControlAllReady();
   }
+
+#if defined(BLUETOOTH) && defined(BANGLEJS_Q3)
+  // Preserve callback order while dispatching timed writes before timers and
+  // library idle work can delay delivery of the already-acknowledged write.
+  if (drainTimedBleWrites && !jspIsInterrupted())
+    jsiExecuteEvents();
+#endif
 
   // Check timers
   JsSysTime minTimeUntilNext = JSSYSTIME_MAX;
