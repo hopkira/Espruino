@@ -575,9 +575,24 @@ bool jsble_exec_pending_common(BLEPending blep, uint16_t data, unsigned char *bu
    break;
   }
 #endif // CENTRAL_LINK_COUNT > 0
+   case BLEP_WRITE_TIMED:
    case BLEP_WRITE: {
+     JsSysTime received = 0;
+     bool timed = blep == BLEP_WRITE_TIMED;
+     if (timed) {
+       if (bufferLen < sizeof(received)) break;
+       memcpy(&received, buffer, sizeof(received));
+       buffer += sizeof(received);
+       bufferLen -= sizeof(received);
+     }
      JsVar *evt = jsvNewObject();
      if (evt) {
+       if (timed) {
+         jsvObjectSetChildAndUnLock(evt, "receivedAt",
+             jsvNewFromFloat(jshGetMillisecondsFromTime(received) / 1000.0));
+         jsvObjectSetChildAndUnLock(evt, "queuedAt",
+             jsvNewFromFloat(jshGetMillisecondsFromTime(jshGetSystemTime()) / 1000.0));
+       }
        JsVar *str = jsvNewStringOfLength(bufferLen, (char*)buffer);
        if (str) {
          JsVar *ab = jsvNewArrayBufferFromString(str, bufferLen);

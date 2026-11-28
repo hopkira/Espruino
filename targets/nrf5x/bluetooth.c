@@ -1601,7 +1601,17 @@ static void ble_evt_handler(ble_evt_t const * p_ble_evt, void * p_context) {
         if ((bleStatus & BLE_NUS_INITED) &&
             (p_evt_write->handle == m_nus.rx_handles.value_handle)) break; // if this was a BLE UART write DO NOT create an event for it!
         // We got a param write event - add this to the bluetooth event queue
-        jsble_queue_pending_buf(BLEP_WRITE, p_evt_write->handle, (char*)p_evt_write->data, p_evt_write->len);
+#ifdef BANGLEJS_Q3
+        if (p_evt_write->len == 12 || p_evt_write->len == 16) {
+          JsSysTime received = jshGetSystemTime();
+          char timed[sizeof(received) + 16];
+          memcpy(timed, &received, sizeof(received));
+          memcpy(timed + sizeof(received), p_evt_write->data, p_evt_write->len);
+          jsble_queue_pending_buf(BLEP_WRITE_TIMED, p_evt_write->handle, timed,
+                                  sizeof(received) + p_evt_write->len);
+        } else
+#endif
+          jsble_queue_pending_buf(BLEP_WRITE, p_evt_write->handle, (char*)p_evt_write->data, p_evt_write->len);
         jsble_peripheral_activity(); // flag that we've been busy
         break;
       }
