@@ -611,6 +611,15 @@ uint8_t match_request : 1;               If 1 requires the application to report
         }
         break;
        }
+      case BLEP_TASK_LESC_DHKEY_REQUEST: {
+        __ALIGN(4) ble_gap_lesc_p256_pk_t peer_key;
+        if (bufferLen != sizeof(peer_key)) break;
+        memcpy(peer_key.pk, buffer, sizeof(peer_key));
+        uint32_t err_code = ecc_p256_shared_secret_compute(m_lesc_sk.sk, peer_key.pk, m_lesc_dhkey.key);
+        if (!jsble_check_error(err_code))
+          jsble_check_error(sd_ble_gap_lesc_dhkey_reply(data, &m_lesc_dhkey));
+        break;
+      }
       case BLEP_TASK_AUTH_STATUS: {
         //uint16_t conn_handle = data;
         ble_gap_evt_auth_status_t *auth_status = (ble_gap_evt_auth_status_t*)buffer;
@@ -1331,18 +1340,14 @@ static void ble_evt_handler(ble_evt_t const * p_ble_evt, void * p_context) {
       case BLE_GAP_EVT_AUTH_KEY_REQUEST:
           jsble_queue_pending(BLEP_TASK_AUTH_KEY_REQUEST, p_ble_evt->evt.gap_evt.conn_handle);
           break;
-      case BLE_GAP_EVT_LESC_DHKEY_REQUEST: {
-        /* Nordic SDK gives us request.p_pk_peer, but it's UNALIGNED! Then the next command
-           (taken straight from their SDK) fails with an error because it isn't aligned.
-           We have to manually copy the key to a new, aligned value.  */
-          ble_gap_lesc_p256_pk_t key;
-          memcpy(&key.pk[0], &p_ble_evt->evt.gap_evt.params.lesc_dhkey_request.p_pk_peer->pk[0], sizeof(ble_gap_lesc_p256_pk_t));
-          err_code = ecc_p256_shared_secret_compute(&m_lesc_sk.sk[0], &key.pk[0], &m_lesc_dhkey.key[0]);
-          APP_ERROR_CHECK_NOT_URGENT(err_code);
-          err_code = sd_ble_gap_lesc_dhkey_reply(p_ble_evt->evt.gap_evt.conn_handle, &m_lesc_dhkey);
-          APP_ERROR_CHECK_NOT_URGENT(err_code);
+      case BLE_GAP_EVT_LESC_DHKEY_REQUEST:
+          // micro-ecc may block for RNG data. Copy the transient key and defer to the main loop.
+          jsble_queue_pending_buf(
+              BLEP_TASK_LESC_DHKEY_REQUEST,
+              p_ble_evt->evt.gap_evt.conn_handle,
+              (char*)p_ble_evt->evt.gap_evt.params.lesc_dhkey_request.p_pk_peer->pk,
+              sizeof(ble_gap_lesc_p256_pk_t));
           break;
-      }
        case BLE_GAP_EVT_AUTH_STATUS:
           jsble_queue_pending_buf(
               BLEP_TASK_AUTH_STATUS,

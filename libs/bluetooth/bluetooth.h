@@ -196,6 +196,7 @@ typedef enum {
   BLEP_WRITE,                       //< One of our characteristics written by someone else
   BLEP_TASK_PASSKEY_DISPLAY,        //< We're pairing and have been provided with a passkey to display (data = conn_handle)
   BLEP_TASK_AUTH_KEY_REQUEST,       //< We're pairing and the device wants a passkey from us (data = conn_handle)
+  BLEP_TASK_LESC_DHKEY_REQUEST,     //< Compute a Secure Connections shared secret outside the BLE interrupt
   BLEP_TASK_AUTH_STATUS,            //< Data on how authentication was going has been received
 #ifdef USE_NFC
   BLEP_NFC_STATUS,                  //< NFC changed state
