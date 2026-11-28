@@ -611,7 +611,7 @@ uint8_t match_request : 1;               If 1 requires the application to report
         }
         break;
        }
-#if defined(BANGLEJS2) && IOEVENT_MAX_LEN > 67
+#if defined(BANGLEJS_Q3) && IOEVENT_MAX_LEN > 67
       case BLEP_TASK_LESC_DHKEY_REQUEST: {
         __ALIGN(4) ble_gap_lesc_p256_pk_t peer_key;
         if (bufferLen != sizeof(peer_key)) break;
@@ -1342,7 +1342,7 @@ static void ble_evt_handler(ble_evt_t const * p_ble_evt, void * p_context) {
       case BLE_GAP_EVT_AUTH_KEY_REQUEST:
           jsble_queue_pending(BLEP_TASK_AUTH_KEY_REQUEST, p_ble_evt->evt.gap_evt.conn_handle);
           break;
-#if defined(BANGLEJS2) && IOEVENT_MAX_LEN > 67
+#if defined(BANGLEJS_Q3) && IOEVENT_MAX_LEN > 67
       case BLE_GAP_EVT_LESC_DHKEY_REQUEST:
           // micro-ecc may block for RNG data. Copy the transient key and defer to the main loop.
           jsble_queue_pending_buf(
