@@ -226,6 +226,10 @@ TARGETSOURCES += $(NRF5X_SDK_PATH)/modules/nrfx/drivers/src/nrfx_clock.c
 TARGETSOURCES += $(NRF5X_SDK_PATH)/modules/nrfx/drivers/src/nrfx_power.c
 endif
 # Secure connection support
+ifeq ($(BOARD),BANGLEJS2)
+  # Nordic LESC expects little-endian P-256 keys and shared secrets.
+  DEFINES += -DuECC_VLI_NATIVE_LITTLE_ENDIAN=1
+endif
 INCLUDE += -I$(NRF5X_SDK_PATH)/components/libraries/ecc
 TARGETSOURCES += $(NRF5X_SDK_PATH)/components/libraries/ecc/ecc.c
 INCLUDE += -I$(NRF5X_SDK_PATH)/components/drivers_nrf/rng

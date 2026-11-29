@@ -9,6 +9,26 @@ Espruino JavaScript for Microcontrollers
 </pre>
 https://www.espruino.com &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; [![Join the chat at https://gitter.im/espruino/Espruino](https://badges.gitter.im/Join%20Chat.svg)](https://gitter.im/espruino/Espruino?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 
+## K9 Bangle.js 2 firmware
+
+For the commissioned K9 watch, use the [verified Espruino 2v29 DFU package](k9-firmware/espruino-2v29-banglejs2-k9-lesc-fef787e.zip).
+Its [exact source](https://github.com/hopkira/Espruino/tree/fef787e3747f68cfaea6965c74a240f15fb34d28)
+includes the [Bangle.js 2 micro-ecc byte-order fix](https://github.com/hopkira/Espruino/commit/b5cd917d2f76beca3b5b66743d87de486fe3e0ef)
+and defers the LE Secure Connections DH-key computation outside the Bluetooth interrupt.
+The 10 Hz watch-to-Jetson ROS commissioning tests ran on this combination.
+The necessity of each fix in isolation has not been established.
+
+Verify the ZIP's SHA-256 before flashing:
+`9609c2ba0f601c938f0669953d75795d50295474f85e42dbee1a84c4d2426346`.
+Use Espruino Web IDE → Settings → Flasher → Flash from File, select the ZIP
+directly, choose Bangle.js 2, and follow the DfuTarg prompts. After reboot,
+check `process.env.GIT_COMMIT` in the watch console for `fef787e37`.
+The [pinned build workflow](https://github.com/hopkira/Espruino/blob/fef787e3747f68cfaea6965c74a240f15fb34d28/.github/workflows/build.yml)
+records the build environment and commands. The fork's default branch also
+carries the pairing fixes on its newer source base. The archived ZIP is the
+hardware-tested build. See the [joystick commissioning record](https://github.com/hopkira/k9_ros2_bangle2/tree/master/commissioning).
+
+
 About
 -----
 
